@@ -1,64 +1,49 @@
 package edu.grinnell.csc207.agents;
+
 import java.util.Random;
-import java.util.ArrayList;
 
-public class Agent{
-    // list of the 6 boxes the box occupies
-    int currentPos;
-    int points;
-    int numMoves;
-    int agentType;
-    // 0 - under the agent
-    // 1 - by the agent
-    // 2 - not by or under the agent
+/**
+ * Simple Agent model for the simulation.
+ *
+ * agentType: 0 = under, 1 = by, 2 = others
+ */
+public class Agent {
 
-    public Agent(int startPos, int agentType) {
+    public static final int UP = 0;
+    public static final int DOWN = 1;
+    public static final int LEFT = 2;
+    public static final int RIGHT = 3;
+
+    private final int agentType;
+    private final Random rand = new Random();
+
+    public Agent(int agentType) {
         this.agentType = agentType;
-        currentPos = startPos;
-        points = 0;
-        numMoves = 0;
     }
 
-    public int pickDirection(){
-        Random random = new Random();
-        int randomNum = random.nextInt(0,10);
-        int randomDir = -1;
-        if(randomNum == 0 || randomNum == 1) {
-            //up
-            randomDir = 0;
-        } else if(randomNum == 2 || randomNum == 3 || randomNum == 4) {
-            //down
-            randomDir = 1;
-        } else if (randomNum == 5 || randomNum == 6) {
-            //left
-            randomDir = 2;
-        } else { 
-            //right
-            randomDir = 3;
-        }
-        return randomDir;
+    public int getAgentType() {
+        return agentType;
     }
 
-    public int canMove(ArrayList<String> environment, int dir) {
-        // <TO DO>
-        // returns -1 if the move is possible, if not returns the direction
-        return 0;
-    }
-
-    public void move(ArrayList<String> environment) {
-
-        int dir = pickDirection();
-        int canmove = canMove(environment, dir);
-        
-        while (canmove == -1) {
-            dir = pickDirection();
-            canmove = canMove(environment, dir);
+    /**
+     * Choose an action for this agent. In fastMode: agents of type UNDER always
+     * choose DOWN. Otherwise: choose with a small bias (kept from original
+     * probabilities): up: 20%, down: 30%, left: 20%, right: 30%.
+     */
+    public int chooseAction(boolean fastMode) {
+        if (fastMode && agentType == 0) {
+            return DOWN;
         }
 
-        currentPos = canmove;
-
-        // set the current location of the object in the environment after the movoement
-        // <TO DO>
+        int r = rand.nextInt(10); // 0..9
+        if (r <= 1) { // 0,1 -> up (20%)
+            return UP;
+        } else if (r <= 4) { // 2,3,4 -> down (30%)
+            return DOWN;
+        } else if (r <= 6) { // 5,6 -> left (20%)
+            return LEFT;
+        } else { // 7,8,9 -> right (30%)
+            return RIGHT;
+        }
     }
 }
-    
