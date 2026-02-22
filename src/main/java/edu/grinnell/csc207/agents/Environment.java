@@ -1,8 +1,14 @@
 package edu.grinnell.csc207.agents;
 
+import java.util.Arrays;
 import java.util.Scanner;
 
 public class Environment {
+
+    public static final int UP = 0;
+    public static final int DOWN = 1;
+    public static final int LEFT = 2;
+    public static final int RIGHT = 3;
 
     private static final int N = 7;
     private static final int M = 7;   // M
@@ -60,6 +66,26 @@ public class Environment {
             moveCount++;
         }
     }
+    
+    public void moveUp() {
+        if (boxTopLeftRow > 0) { 
+            boxTopLeftRow--; 
+            moveCount++; 
+        }
+    }
+
+    public void moveLeft() {
+        if (boxTopLeftCol > 0) { 
+            boxTopLeftCol--; 
+            moveCount++; 
+        }
+    }
+
+    public void moveRight() {
+        if (boxTopLeftCol + BOX_WIDTH < M) { 
+            boxTopLeftCol++; 
+            moveCount++; }
+    }
 
     public int getMoveCount() {
         return moveCount;
@@ -90,11 +116,129 @@ public class Environment {
         System.out.println("\nPress Enter to reach the goal");
         scanner.nextLine();
 
-        while (!env.isAtGoal()) {
-            env.moveDown();
-            env.printState();
-
+        // agents under
+        Agent[] agents = new Agent[6];
+        for (int i=0; i < agents.length; i++){
+            agents[i] = new Agent(0);
         }
+        
+        // agents by
+        Agent[] agentsB = new Agent[10];
+        for (int i=0; i < agentsB.length; i++){
+            agentsB[i] = new Agent(1);
+        }
+
+        // remaining agents, one agent's decision mechanism used for all agents
+        Agent agentR = new Agent(2);
+
+        while (!env.isAtGoal()) {
+            int[] votes = new int[4]; // 0=UP,1=DOWN,2=LEFT,3=RIGHT
+
+            // Counters to print the distribution of votes over types of agents
+            int[] underVotes = new int[4];
+            int[] byVotes = new int[4];
+            int[] remainingVotes = new int[4];
+
+            // Vote of agents under the box
+            for (Agent agent : agents) {
+                int action = agent.chooseAction(true);
+                votes[action]++;
+                underVotes[action]++;
+            }
+            
+            // num of agents who are by the object
+            int byAgentsNum = 10;
+
+            // touching the bottom
+            if (env.boxTopLeftRow + BOX_HEIGHT == N) {
+                byAgentsNum -= 3;
+            }
+            // touching the top
+            if (env.boxTopLeftRow == 0) { 
+                byAgentsNum -= 3;
+            }
+            //touching the left
+            if (env.boxTopLeftCol > 0) { 
+                byAgentsNum -= 2;
+            }
+            //touching the right
+            if (env.boxTopLeftCol + BOX_WIDTH < M) {
+                byAgentsNum -= 2;
+            }
+
+            // Vote of agents by the object
+            for (int i = 0; i < byAgentsNum; i++) {
+                int action = agentsB[i].chooseAction(true);
+                votes[action]++;
+                byVotes[action]++;
+            }
+
+            // the array containing the votes of all agents,
+            // including those that do not influence the movement of the box
+            // the votes array is used for the actual movement
+            int[] votesOfAll = Arrays.copyOf(votes, votes.length);
+
+            // Vote of remaining agents
+            int remainingAgentsNum = 49 - byAgentsNum - 6;
+            for (int i=0; i < remainingAgentsNum; i++) {
+                int action = agentR.chooseAction(true);
+                votesOfAll[action]++;
+                remainingVotes[action]++;
+            }
+
+            int maxVotes = 0;
+            int chosenAction = 0;
+
+            for (int i = 0; i < votes.length; i++) {
+                if (votes[i] > maxVotes) {
+                    maxVotes = votes[i];
+                    chosenAction = i;
+                }
+            }
+
+            if (chosenAction == UP) {
+                env.moveUp();
+            } else if (chosenAction == DOWN) {
+                env.moveDown();
+            } else if (chosenAction == LEFT) {
+                env.moveLeft();
+            } else if (chosenAction == RIGHT) {
+                env.moveRight();
+            }
+            
+            env.printState();
+            System.out.println(
+                "Votes by all agents: " + 
+                "UP - "+ votesOfAll[0] +
+                "; DOWN - "+ votesOfAll[1] +
+                "; LEFT - "+ votesOfAll[2] +
+                "; RIGHT - "+ votesOfAll[3]
+            );
+
+            System.out.println(
+                "Votes by category:\n" +
+                "UNDER: " +  
+                "UP - "+ underVotes[0] +
+                "; DOWN - "+ underVotes[1] +
+                "; LEFT - "+ underVotes[2] +
+                "; RIGHT - "+ underVotes[3]
+            );
+
+            System.out.println(
+                "BY: " +  
+                "UP - "+ byVotes[0] +
+                "; DOWN - "+ byVotes[1] +
+                "; LEFT - "+ byVotes[2] +
+                "; RIGHT - "+ byVotes[3]
+            );
+
+            System.out.println(
+                "REMAINING: " +  
+                "UP - "+ remainingVotes[0] +
+                "; DOWN - "+ remainingVotes[1] +
+                "; LEFT - "+ remainingVotes[2] +
+                "; RIGHT - "+ remainingVotes[3]
+            );
 
         System.out.println(" The box has reached the goal state!");
         System.out.println("It took you " + env.getMoveCount() + " moves to reach the goal!");
@@ -103,4 +247,5 @@ public class Environment {
 
         scanner.close();
     }
+}
 }
